@@ -126,90 +126,63 @@
 
     <script src="script.js"></script>
 
-<!-- Модальное окно заявки на ЗБТ OnixRP -->
-<div id="zbt-modal" style="display:none; position:fixed; inset:0; background:rgba(5,8,20,0.85); backdrop-filter:blur(6px); z-index:9999; align-items:center; justify-content:center; padding:16px; font-family:sans-serif;">
-  <div style="background:#0d1326; border:1px solid #3b82f6; border-radius:16px; max-width:440px; width:100%; padding:28px; color:#fff; box-shadow:0 0 30px rgba(59,130,246,0.25); position:relative;">
-    <button id="zbt-close" style="position:absolute; top:14px; right:16px; background:none; border:none; color:#94a3b8; font-size:24px; cursor:pointer;">&times;</button>
-    <h2 style="margin:0 0 8px; font-size:22px; color:#fff;">Заявка на ЗБТ OnixRP</h2>
-    <p style="margin:0 0 20px; font-size:14px; color:#94a3b8;">Заполни анкету, и мы свяжемся с тобой в Discord</p>
-    
-    <form id="zbt-form" style="display:flex; flex-direction:column; gap:14px;">
-      <input type="text" id="zbt-name" placeholder="Имя / Никнейм персонажа" required style="background:#161f38; border:1px solid #2a395c; border-radius:8px; padding:12px; color:#fff; font-size:14px; outline:none;">
-      <input type="text" id="zbt-discord" placeholder="Твой Discord (например: player#0001)" required style="background:#161f38; border:1px solid #2a395c; border-radius:8px; padding:12px; color:#fff; font-size:14px; outline:none;">
-      <input type="number" id="zbt-age" placeholder="Возраст" min="12" max="99" required style="background:#161f38; border:1px solid #2a395c; border-radius:8px; padding:12px; color:#fff; font-size:14px; outline:none;">
-      <textarea id="zbt-exp" placeholder="Опыт игры в RP (проекты, фракции)" rows="3" required style="background:#161f38; border:1px solid #2a395c; border-radius:8px; padding:12px; color:#fff; font-size:14px; outline:none; resize:vertical;"></textarea>
-      <button type="submit" id="zbt-submit" style="background:#3b82f6; color:#fff; border:none; border-radius:8px; padding:13px; font-size:15px; font-weight:600; cursor:pointer; margin-top:4px;">Отправить заявку</button>
-    </form>
-    <div id="zbt-status" style="margin-top:14px; font-size:14px; text-align:center; display:none;"></div>
-  </div>
+<!-- МОДАЛЬНОЕ ОКНО ЗАЯВКИ НА ЗБТ (ПРЯМАЯ ОТПРАВКА В DISCORD) -->
+<div id="zbtModal" style="display:none; position:fixed; inset:0; background:rgba(5,8,15,0.85); backdrop-filter:blur(8px); z-index:9999; align-items:center; justify-content:center;">
+    <div style="background:#0e1424; border:1px solid #2563eb; border-radius:16px; padding:28px; width:92%; max-width:440px; position:relative; box-shadow:0 0 40px rgba(37,99,235,0.35);">
+        <span onclick="document.getElementById('zbtModal').style.display='none'" style="position:absolute; top:14px; right:18px; font-size:22px; color:#94a3b8; cursor:pointer;">&times;</span>
+        <h2 style="margin-bottom:6px; font-size:22px;">Заявка на ЗБТ OnixRP</h2>
+        <p style="color:#94a3b8; font-size:13px; margin-bottom:18px;">Заполни анкету, и мы свяжемся с тобой в Discord</p>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+            <input id="m-name" type="text" placeholder="Ваше имя" style="background:#131b2e; border:1px solid #2b384e; color:#fff; padding:12px; border-radius:10px;">
+            <input id="m-discord" type="text" placeholder="Ваш Discord (например: NightFox)" style="background:#131b2e; border:1px solid #2b384e; color:#fff; padding:12px; border-radius:10px;">
+            <input id="m-age" type="text" placeholder="Ваш возраст" style="background:#131b2e; border:1px solid #2b384e; color:#fff; padding:12px; border-radius:10px;">
+            <textarea id="m-exp" rows="3" placeholder="Опыт в RP и желаемая фракция" style="background:#131b2e; border:1px solid #2b384e; color:#fff; padding:12px; border-radius:10px;"></textarea>
+            <button id="m-send" type="button" onclick="sendZbtModal()" style="background:#2563eb; color:#fff; border:none; padding:13px; border-radius:10px; font-weight:700; font-size:15px; cursor:pointer;">Отправить заявку</button>
+        </div>
+    </div>
 </div>
 
 <script>
-(function() {
-  const webhookURL = "https://discord.com/api/webhooks/1578754453761171699/wqDXizIhaDToIhFQktEw5l0mB3KWkZc0_C9iNqV_1v6_I4MfUGWKJg9ggGLD000OZ9-X";
-  const modal = document.getElementById('zbt-modal');
-  const form = document.getElementById('zbt-form');
-  const status = document.getElementById('zbt-status');
-  const submitBtn = document.getElementById('zbt-submit');
+async function sendZbtModal() {
+    const name = document.getElementById('m-name').value.trim();
+    const discord = document.getElementById('m-discord').value.trim();
+    const age = document.getElementById('m-age').value.trim();
+    const exp = document.getElementById('m-exp').value.trim();
+    const btn = document.getElementById('m-send');
 
-  document.querySelectorAll('a, button').forEach(el => {
-    if (el.textContent && el.textContent.toLowerCase().includes('заявк')) {
-      el.addEventListener('click', function(e) {
-        e.preventDefault();
-        modal.style.display = 'flex';
-        status.style.display = 'none';
-      });
+    if (!name || !discord) {
+        alert('Укажите имя и Discord!');
+        return;
     }
-  });
 
-  document.getElementById('zbt-close').onclick = () => modal.style.display = 'none';
-  modal.onclick = (e) => { if (e.target === modal) modal.style.display = 'none'; };
-
-  form.onsubmit = async (e) => {
-    e.preventDefault();
-    submitBtn.disabled = true;
-    submitBtn.textContent = 'Отправка...';
-
-    const payload = {
-      embeds: [{
-        title: "📋 Новая заявка на ЗБТ — OnixRP",
-        color: 3900150,
-        fields: [
-          { name: "👤 Персонаж / Имя", value: document.getElementById('zbt-name').value, inline: true },
-          { name: "💬 Discord", value: document.getElementById('zbt-discord').value, inline: true },
-          { name: "🎂 Возраст", value: document.getElementById('zbt-age').value, inline: true },
-          { name: "🎮 Опыт в RP", value: document.getElementById('zbt-exp').value }
-        ],
-        timestamp: new Date().toISOString()
-      }]
-    };
+    btn.disabled = true;
+    btn.innerText = 'Отправка...';
 
     try {
-      const res = await fetch(webhookURL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      if (res.ok) {
-        status.style.color = '#4ade80';
-        status.textContent = '✅ Заявка успешно отправлена! Ожидайте ответа в Discord.';
-        status.style.display = 'block';
-        form.reset();
-        setTimeout(() => { modal.style.display = 'none'; }, 2500);
-      } else {
-        throw new Error();
-      }
-    } catch {
-      status.style.color = '#f87171';
-      status.textContent = '❌ Ошибка отправки. Попробуйте позже или напишите нам в Discord.';
-      status.style.display = 'block';
-    } finally {
-      submitBtn.disabled = false;
-      submitBtn.textContent = 'Отправить заявку';
+        const res = await fetch('https://discord.com/api/webhooks/1578866987403059404/MDEtGJ4CuNOArb7r4q2kWSYweXot9w7vzenL0BrCMptcc24ci3c0b0ed93VugpfHZar4', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                content: `📋 **Новая заявка на ЗБТ OnixRP!**\n👤 **Имя:** ${name}\n💬 **Discord:** ${discord}\n🎂 **Возраст:** ${age || 'Не указан'}\n🎖️ **Опыт / фракция:** ${exp || 'Не указан'}`
+            })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        btn.style.background = '#16a34a';
+        btn.innerText = '✅ Заявка отправлена!';
+        setTimeout(() => {
+            document.getElementById('zbtModal').style.display = 'none';
+            btn.style.background = '#2563eb';
+            btn.innerText = 'Отправить заявку';
+            btn.disabled = false;
+        }, 1500);
+    } catch (err) {
+        alert('Ошибка Discord Webhook (' + err.message + '). Проверьте, не удалён ли вебхук в настройках канала!');
+        btn.disabled = false;
+        btn.innerText = 'Отправить заявку';
     }
-  };
-})();
+}
 </script>
+
 
 </body>
 </html>
